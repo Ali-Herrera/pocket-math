@@ -27,6 +27,27 @@
           <button id="connectFileBtn" class="btn-sm">Open Existing File</button>
           <button id="newFileBtn" class="btn-sm">New File</button>
         </div>
+        <details class="sheet-sync-panel">
+          <summary id="sheetSyncSummary">📊 Google Sheet sync: off</summary>
+          <div class="sheet-sync-body">
+            <p>
+              Paste your Apps Script web app URL (setup:
+              <code>docs/google-sheets-setup.md</code>). Anyone with the URL can
+              read and write your budget, so keep it private.
+            </p>
+            <div class="sheet-sync-row">
+              <input
+                type="url"
+                id="sheetUrlInput"
+                placeholder="https://script.google.com/macros/s/.../exec"
+              />
+              <button id="sheetSaveBtn" class="btn-sm">Save &amp; Test</button>
+              <button id="sheetSyncNowBtn" class="btn-sm">Sync Now</button>
+              <button id="sheetDisconnectBtn" class="btn-sm">Disconnect</button>
+            </div>
+            <span id="sheetSyncStatus" class="file-sync-status"></span>
+          </div>
+        </details>
       </header>
 
       <!-- Month Navigation -->
@@ -148,6 +169,36 @@
         </div>
       </section>
 
+      <!-- Daily Expenses Section -->
+      <section class="card daily-section">
+        <h2>Daily Expenses</h2>
+        <div class="dx-form">
+          <input type="date" id="dxDate" aria-label="Date" />
+          <input type="number" id="dxAmount" placeholder="Amount" step="0.01" min="0" aria-label="Amount" />
+          <select id="dxCategory" aria-label="Category"></select>
+          <input type="text" id="dxNote" placeholder="Note (optional)" aria-label="Note" />
+          <select id="dxPaidBy" aria-label="Paid by"></select>
+          <button id="dxAddBtn" class="btn-add">+ Add</button>
+        </div>
+        <div class="dx-layout">
+          <div id="dxList" class="dx-list"></div>
+          <aside class="dx-summary">
+            <h3>Spending by Category</h3>
+            <div class="section-total">Total Spent: <span id="dxTotal">$0.00</span></div>
+            <canvas id="dailyCategoryChart"></canvas>
+            <div id="dxBreakdown" class="dx-breakdown"></div>
+          </aside>
+        </div>
+        <details class="dx-categories">
+          <summary>Manage categories</summary>
+          <div id="dxCategoryList"></div>
+          <div class="dx-cat-add">
+            <input type="text" id="dxNewCategory" placeholder="New category" />
+            <button id="dxAddCategoryBtn" class="btn-sm">Add</button>
+          </div>
+        </details>
+      </section>
+
       <!-- Monthly Tracking Section -->
       <section class="card tracking-section">
         <h2>Monthly Tracking</h2>
@@ -262,6 +313,8 @@
     </div>
 
     <script src="debt-calculator.js"></script>
+    <script src="daily-expenses.js"></script>
+    <script src="sheets-sync.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

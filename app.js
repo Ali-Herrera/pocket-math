@@ -13,6 +13,7 @@ let budgetData = {
   savings: [],
   debts: [],
   investments: [],
+  dailyExpenses: [],
   monthlyHistory: [],
 };
 
@@ -24,6 +25,7 @@ let charts = {
   debtPayoffComparison: null,
   predictedActual: null,
   investmentGrowth: null,
+  dailyCategory: null,
 };
 
 let debtTimelineMode = 'combined';
@@ -52,6 +54,7 @@ function extractBudgetFields(data) {
     savings: deepCloneBudget(data.savings),
     debts: deepCloneBudget(data.debts || []),
     investments: deepCloneBudget(data.investments || []),
+    dailyExpenses: deepCloneBudget(data.dailyExpenses || []),
     monthlyHistory: deepCloneBudget(data.monthlyHistory || []),
   };
 }
@@ -79,6 +82,7 @@ function buildBudgetDataFromFields(fields) {
     savings: deepCloneBudget(fields.savings),
     debts: deepCloneBudget(debts),
     investments: deepCloneBudget(fields.investments || []),
+    dailyExpenses: deepCloneBudget(fields.dailyExpenses || []),
     monthlyHistory: deepCloneBudget(fields.monthlyHistory || []),
   };
 }
@@ -306,6 +310,7 @@ function ensureBudgetShape(container) {
     savings: deepCloneBudget(container.savings || []),
     debts: deepCloneBudget(container.debts || []),
     investments: deepCloneBudget(container.investments || []),
+    dailyExpenses: normalizeDailyExpenses(container.dailyExpenses),
     monthlyHistory: normalizeMonthlyHistory(container.monthlyHistory || []),
   };
 }
@@ -341,6 +346,9 @@ function normalizeAppState() {
     : null;
   appState.navigatorYear = Number(appState.navigatorYear) || null;
   appState.budgetData = ensureBudgetShape(appState.budgetData);
+  appState.expenseCategories = normalizeExpenseCategories(
+    appState.expenseCategories,
+  );
 
   if (!Array.isArray(appState.monthlyArchives)) {
     appState.monthlyArchives = [];
@@ -415,6 +423,7 @@ function normalizeAppState() {
         });
       });
       newBudget.monthlyHistory = [];
+      newBudget.dailyExpenses = [];
 
       appState.activeMonth = nextMonth;
       appState.budgetData = newBudget;
@@ -659,6 +668,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderAll();
   updateAllCharts();
   checkAndPromptMonthAdvance();
+  await initSheetSync();
 });
 
 function checkAndPromptMonthAdvance() {
@@ -685,8 +695,10 @@ function checkAndPromptMonthAdvance() {
 
 function saveData() {
   syncBudgetDataToState();
+  appState.updatedAt = Date.now();
   localStorage.setItem('budget-webapp-data', JSON.stringify(appState));
   writeToFile();
+  if (typeof scheduleSheetPush === 'function') scheduleSheetPush();
 }
 
 function loadData() {
@@ -804,6 +816,8 @@ function migrateFromLegacyFormat(legacyData) {
           },
         ]
       : [],
+    investments: [],
+    dailyExpenses: [],
     monthlyHistory: historyForCurrentMonth,
   };
 
@@ -812,6 +826,7 @@ function migrateFromLegacyFormat(legacyData) {
     currentViewMonth: null,
     navigatorYear: Number(currentMonth.split('-')[0]),
     monthlyArchives: [],
+    expenseCategories: [...DEFAULT_EXPENSE_CATEGORIES],
     budgetData: deepCloneBudget(budgetData),
   };
 
@@ -841,6 +856,7 @@ function initializeNewAppState() {
     currentViewMonth: null,
     navigatorYear: Number(currentMonth.split('-')[0]),
     monthlyArchives: [],
+    expenseCategories: [...DEFAULT_EXPENSE_CATEGORIES],
     budgetData: deepCloneBudget(budgetData),
   };
 }
@@ -926,6 +942,7 @@ function advanceOneMonth() {
   } else {
     newBudget = deepCloneBudget(appState.budgetData);
     newBudget.monthlyHistory = [];
+    newBudget.dailyExpenses = [];
   }
 
   appState.activeMonth = nextMonth;
@@ -1006,6 +1023,8 @@ function clearAllData() {
       otherExpenses: [],
       savings: [],
       debts: [],
+      investments: [],
+      dailyExpenses: [],
       monthlyHistory: [],
     };
     showSecondPersonOverride = false;
@@ -1382,6 +1401,7 @@ function renderAll() {
   renderDebts();
   updateDebtSummary();
   renderInvestments();
+  renderDailyExpenses();
   updateSummary();
   renderMonthlyComparison();
 }
@@ -2822,6 +2842,9 @@ function initializeEventListeners() {
     }
   });
   document.getElementById('clearBtn').addEventListener('click', clearAllData);
+
+  initializeDailyExpenseListeners();
+  initializeSheetSyncListeners();
 
   // File sync
   document.getElementById('connectFileBtn').addEventListener('click', connectOrReconnectFile);
